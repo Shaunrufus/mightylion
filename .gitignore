@@ -1,0 +1,50 @@
+﻿# Secrets
+.env
+
+# Memory and logs
+memory.json
+*.log
+deploy_log.txt
+
+# Backups
+backups/
+
+# Projects (built apps — too large)
+projects/
+
+# Node
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Large files
+openwebui-backup-temp/
+cloudflared.exe
+*.exe
+*.bin
+*.onnx
+n8n-data/
+
+# Sensitive info files
+mighylionimpinfo.txt
+"# MightyLion Complete Reference Doc.txt"
+FIX_MULTIAGENT_V2.py
+PUSH_MULTIAGENT.py
+FIX_MASTER_ROUTER_BUILD.py
+PATCH_BUILDER_PAYLOAD.py
+FIX_MULTIAGENT_FILEWRITER.py
+assemble_final.js
+
+bridge.js
+MightyLion - Master Orchestrator (3).json
+MightyLion_-_Master_Orchestrator__3_.json
+*.json
+!.env.example
+!package.json
+!package-lock.json

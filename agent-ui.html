@@ -1,0 +1,76 @@
+<!-- Save as C:\MightLionWorkspace/agent-ui.html; open in browser -->
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Ultimate Agent Control Panel</title>
+  <style>body{font-family:Arial;background:#1a1a1a;color:white;padding:20px;max-width:1200px;margin:auto;}
+  .panel{background:#2a2a2a;padding:20px;border-radius:10px;margin:10px 0;}
+  #chat{height:400px;overflow-y:auto;background:#0a0a0a;padding:10px;border-radius:5px;}
+  button,select,input{background:#4a4a4a;color:white;border:1px solid #666;padding:8px;border-radius:5px;}
+  button:hover{background:#666;cursor:pointer;}
+  .tools{display:flex;flex-wrap:wrap;gap:10px;}
+  .tool{opacity:0.7;} .tool.active{opacity:1;}
+  </style>
+</head>
+<body>
+  <h1>🚀 Ultimate Autonomous Agent Control</h1>
+  
+  <div class="panel">
+    <label>Model: <select id="model">
+      <option>gpt-4o</option><option>gpt-4o-mini</option><option>claude-3.5-sonnet</option>
+    </select></label>
+    <div class="tools">
+      <label><input type="checkbox" class="tool" data-tool="cursor" checked> Cursor</label>
+      <label><input type="checkbox" class="tool" data-tool="prd" checked> PRD</label>
+      <label><input type="checkbox" class="tool" data-tool="docker"> Docker</label>
+      <label><input type="checkbox" class="tool" data-tool="self_upgrade"> Self-Upgrade</label>
+      <label><input type="checkbox" class="tool" data-tool="git_ops"> Git</label>
+    </div>
+    <input id="message" placeholder="Build trading bot app..." style="width:60%;margin-right:10px;">
+    <button onclick="sendMessage()">Send Task</button>
+    <span id="status"></span>
+  </div>
+  
+  <div id="chat"></div>
+  
+  <script>
+    const API_URL = 'http://localhost:5678/webhook/ultimate-agent';
+    const sessionId = 'lion-master-' + Date.now();
+    let messages = [];
+    
+    function addMessage(role, content) {
+      messages.push({role, content});
+      document.getElementById('chat').innerHTML += `<div><strong>${role}:</strong> ${content}</div>`;
+      document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
+    }
+    
+    async function sendMessage() {
+      const msg = document.getElementById('message').value;
+      const model = document.getElementById('model').value;
+      const tools = Array.from(document.querySelectorAll('.tool:checked')).map(cb => cb.dataset.tool);
+      
+      document.getElementById('status').textContent = 'Executing...';
+      addMessage('User', msg);
+      
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({sessionId, model, message: msg, tools})
+        });
+        const data = await res.json();
+        addMessage('Agent', data.finalResponse || JSON.stringify(data));
+        document.getElementById('status').textContent = '✅ Complete';
+      } catch(e) {
+        addMessage('Error', e.message);
+      }
+      
+      document.getElementById('message').value = '';
+    }
+    
+    document.getElementById('message').addEventListener('keypress', e => {
+      if(e.key === 'Enter') sendMessage();
+    });
+  </script>
+</body>
+</html>

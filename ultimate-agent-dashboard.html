@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ultimate Agent Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@4.0.0/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root { --bg-primary: #0a0a0a; --bg-secondary: #1a1a1a; --accent: #6366f1; --text-primary: #f8fafc; }
+    body { background: linear-gradient(135deg, var(--bg-primary) 0%, #1a1a2e 50%, #16213e 100%); }
+    .glass { backdrop-filter: blur(20px); background: rgba(26,26,26,0.8); border: 1px solid rgba(99,102,241,0.2); }
+    #chat-messages { scroll-behavior: smooth; max-height: 60vh; overflow-y: auto; }
+    .message { animation: slideIn 0.3s ease-out; }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .tool-badge { transition: all 0.2s; }
+    .tool-badge:hover { transform: scale(1.05); }
+    .file-item:hover { background: rgba(99,102,241,0.1); }
+  </style>
+</head>
+<body class="min-h-screen text-white p-8 font-sans">
+  <!-- Header -->
+  <div class="glass rounded-2xl p-8 mb-8 shadow-2xl">
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center space-x-4">
+        <div class="w-12 h-12 bg-gradient-to-r from-purple-500 to-blue-500 rounded-2xl flex items-center justify-center shadow-lg">
+          <i class="fas fa-rocket text-2xl"></i>
+        </div>
+        <div>
+          <h1 class="text-3xl font-bold bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">Ultimate Agent</h1>
+          <p class="text-gray-400">Autonomous DevOps > OpenClaw</p>
+        </div>
+      </div>
+      <div class="text-sm text-gray-400">localhost:5678 | v2.0</div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="glass rounded-2xl p-6 mb-6 shadow-xl">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <!-- API Key -->
+      <div>
+        <label class="block text-sm font-medium mb-2 text-gray-300">OpenRouter API Key</label>
+        <input id="apiKey" type="password" placeholder="sk-or-..." class="w-full p-3 rounded-xl bg-gray-900 border border-gray-700 focus:border-accent focus:outline-none">
+        <small class="text-gray-500 mt-1 block">Paste OpenRouter key for any model</small>
+      </div>
+      
+      <!-- Model Selector -->
+      <div>
+        <label class="block text-sm font-medium mb-2 text-gray-300">Model</label>
+        <select id="model" class="w-full p-3 rounded-xl bg-gray-900 border border-gray-700 focus:border-accent">
+          <option>anthropic/claude-3.5-sonnet</option>
+          <option>openai/gpt-4o</option>
+          <option>meta-llama/llama-3.1-405b-instruct</option>
+          <option>qwen/qwen2.5-coder-32b-instruct</option>
+        </select>
+      </div>
+      
+      <!-- Session -->
+      <div>
+        <label class="block text-sm font-medium mb-2 text-gray-300">Session ID</label>
+        <input id="sessionId" value="lion-master-20260228" class="w-full p-3 rounded-xl bg-gray-900 border border-gray-700 focus:border-accent">
+      </div>
+    </div>
+    
+    <!-- Tools -->
+    <div class="mt-6">
+      <label class="block text-sm font-medium mb-4 text-gray-300 flex items-center">
+        <i class="fas fa-tools mr-2"></i>Tool Permissions
+      </label>
+      <div class="grid grid-cols-3 md:grid-cols-6 gap-3">
+        <label class="tool-badge glass p-3 rounded-xl text-center cursor-pointer hover:bg-accent/20">
+          <input type="checkbox" data-tool="cursor" checked class="hidden">
+          <i class="fas fa-code text-xl mb-1 block"></i><span class="text-xs">Cursor</span>
+        </label>
+        <label class="tool-badge glass p-3 rounded-xl text-center cursor-pointer hover:bg-accent/20">
+          <input type="checkbox" data-tool="prd" checked class="hidden">
+          <i class="fas fa-file-alt text-xl mb-1 block"></i><span class="text-xs">PRD</span>
+        </label>
+        <label class="tool-badge glass p-3 rounded-xl text-center cursor-pointer hover:bg-accent/20">
+          <input type="checkbox" data-tool="docker" class="hidden">
+          <i class="fab fa-docker text-xl mb-1 block text-blue-400"></i><span class="text-xs">Docker</span>
+        </label>
+        <label class="tool-badge glass p-3 rounded-xl text-center cursor-pointer hover:bg-accent/20">
+          <input type="checkbox" data-tool="git" class="hidden">
+          <i class="fab fa-git-alt text-xl mb-1 block text-orange-400"></i><span class="text-xs">Git</span>
+        </label>
+        <label class="tool-badge glass p-3 rounded-xl text-center cursor-pointer hover:bg-accent/20">
+          <input type="checkbox" data-tool="self_upgrade" class="hidden">
+          <i class="fas fa-magic text-xl mb-1 block text-purple-400"></i><span class="text-xs">Upgrade</span>
+        </label>
+        <label class="tool-badge glass p-3 rounded-xl text-center cursor-pointer hover:bg-accent/20">
+          <input type="checkbox" data-tool="file_ops" checked class="hidden">
+          <i class="fas fa-folder-open text-xl mb-1 block"></i><span class="text-xs">Files</span>
+        </label>
+      </div>
+    </div>
+    
+    <!-- Input -->
+    <div class="mt-6 flex gap-3">
+      <textarea id="message" rows="2" placeholder="Build Flask API with PostgreSQL + Docker deploy..." 
+        class="flex-1 p-4 rounded-2xl bg-gray-900 border-2 border-gray-700 focus:border-accent focus:outline-none resize-none text-lg"></textarea>
+      <button onclick="sendTask()" class="glass px-8 py-4 rounded-2xl font-bold text-lg hover:scale-105 transition-all shadow-xl">
+        <i class="fas fa-rocket mr-2"></i>Launch Agent
+      </button>
+    </div>
+  </div>
+
+  <!-- Chat -->
+  <div class="glass rounded-3xl p-6 shadow-2xl">
+    <div class="flex justify-between items-center mb-6">
+      <h2 class="text-2xl font-bold flex items-center">
+        <i class="fas fa-comments mr-3 text-accent"></i>Agent Console
+      </h2>
+      <div class="text-sm text-gray-400 flex items-center space-x-4">
+        <span id="status" class="px-3 py-1 bg-gray-800 rounded-full">Ready</span>
+        <button onclick="clearChat()" class="hover:text-accent transition-colors"><i class="fas fa-trash"></i></button>
+      </div>
+    </div>
+    <div id="chat-messages" class="space-y-4 mb-6"></div>
+  </div>
+
+  <!-- File Explorer -->
+  <div class="glass rounded-2xl p-6 mt-6 shadow-xl">
+    <h3 class="text-xl font-bold mb-4 flex items-center">
+      <i class="fas fa-folder-tree mr-3"></i>Workspace Explorer (C:\MightLionWorkspace)
+    </h3>
+    <div id="file-explorer" class="grid grid-cols-2 md:grid-cols-4 gap-4 max-h-48 overflow-y-auto"></div>
+    <button onclick="refreshFiles()" class="mt-4 px-4 py-2 bg-accent/80 hover:bg-accent text-black rounded-xl font-medium">
+      <i class="fas fa-sync mr-1"></i>Refresh
+    </button>
+  </div>
+
+  <script>
+    const N8N_URL = 'http://localhost:5678/webhook/ultimate-agent';
+    const WORKSPACE_URL = 'http://localhost:5678/webhook/file-list'; // Add this endpoint later
+    let currentSession = 'lion-master-' + Date.now();
+
+    // Tool toggles
+    document.querySelectorAll('.tool-badge input').forEach(cb => {
+      cb.addEventListener('change', () => cb.parentElement.classList.toggle('glass', !cb.checked));
+    });
+
+    async function sendTask() {
+      const message = document.getElementById('message').value.trim();
+      if (!message) return;
+
+      const apiKey = document.getElementById('apiKey').value;
+      const model = document.getElementById('model').value;
+      const sessionId = document.getElementById('sessionId').value;
+      const tools = Array.from(document.querySelectorAll('input[data-tool]:checked')).map(cb => cb.dataset.tool);
+
+      if (!apiKey) {
+        showStatus('Enter OpenRouter API key first', 'error');
+        return;
+      }
+
+      showStatus('Agent launching...', 'executing');
+      addMessage('user', message);
+
+      try {
+        const response = await fetch(N8N_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sessionId,
+            model: `openrouter/${model}`,
+            message,
+            tools,
+            apiKey, // Pass to n8n for dynamic cred
+            permissions: { workspace: true, docker: true }
+          })
+        });
+
+        const data = await response.json();
+        addMessage('agent', data.finalResponse || JSON.stringify(data, null, 2));
+        showStatus('Mission complete! Check workspace.', 'success');
+      } catch (error) {
+        addMessage('error', `Error: ${error.message}`);
+        showStatus('Failed - check n8n logs', 'error');
+      }
+
+      document.getElementById('message').value = '';
+    }
+
+    function addMessage(role, content) {
+      const messages = document.getElementById('chat-messages');
+      const div = document.createElement('div');
+      div.className = `message p-4 rounded-2xl ${role === 'user' ? 'bg-blue-600/30 border-blue-500/50 ml-auto max-w-3xl' : 'bg-gray-800/50 border-gray-600/50'}`;
+      div.innerHTML = role === 'agent' ? marked.parse(content) : content;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function showStatus(text, type) {
+      const status = document.getElementById('status');
+      status.textContent = text;
+      status.className = `px-3 py-1 rounded-full ${type === 'success' ? 'bg-green-500/20 text-green-300 border-green-500/50' : 
+                                                  type === 'error' ? 'bg-red-500/20 text-red-300 border-red-500/50' : 
+                                                                     'bg-yellow-500/20 text-yellow-300 border-yellow-500/50'}`;
+    }
+
+    function clearChat() {
+      document.getElementById('chat-messages').innerHTML = '';
+    }
+
+    async function refreshFiles() {
+      // Placeholder - add n8n endpoint for real file listing
+      document.getElementById('file-explorer').innerHTML = `
+        <div class="file-item glass p-4 rounded-xl cursor-pointer hover:bg-accent/20">
+          <i class="fas fa-folder text-yellow-400"></i> flask-api/
+        </div>
+        <div class="file-item glass p-4 rounded-xl cursor-pointer">
+          <i class="fas fa-file-alt"></i> agent-prd.md
+        </div>
+      `;
+    }
+
+    // Auto-refresh files
+    refreshFiles();
+    setInterval(refreshFiles, 5000);
+
+    // Enter to send
+    document.getElementById('message').addEventListener('keypress', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendTask();
+      }
+    });
+
+    showStatus('Ready to launch autonomous missions', 'ready');
+  </script>
+</body>
+</html>

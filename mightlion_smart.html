@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>MightyLion — Autonomous Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Fira+Code:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07080f;--surface:#0d0f1a;--surface2:#111420;--surface3:#161926;
+  --border:#1c2035;--border2:#252a40;
+  --glow:#f0a500;--glow2:#ffcc55;
+  --blue:#3d8bff;--blue2:#6aaeff;
+  --green:#00e08a;--red:#ff4466;--purple:#9d78ff;
+  --text:#e8ecff;--muted:#4a5270;--muted2:#7080aa;
+  --sans:'Outfit',sans-serif;--mono:'Fira Code',monospace;
+  --sbw:300px;--tbh:58px;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);display:flex;flex-direction:column;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 40% at 10% 20%,#f0a50008 0%,transparent 60%),radial-gradient(ellipse 50% 60% at 90% 80%,#3d8bff06 0%,transparent 60%),radial-gradient(ellipse 40% 30% at 50% 50%,#9d78ff04 0%,transparent 70%);pointer-events:none;z-index:0;}
+
+/* TOPBAR */
+#topbar{height:var(--tbh);display:flex;align-items:center;gap:13px;padding:0 18px 0 14px;background:rgba(13,15,26,0.97);border-bottom:1px solid var(--border);flex-shrink:0;position:relative;z-index:100;backdrop-filter:blur(20px);}
+#topbar::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent 0%,var(--glow) 30%,var(--blue) 70%,transparent 100%);opacity:0.3;}
+#sb-tog{width:36px;height:36px;border-radius:10px;background:var(--surface2);border:1px solid var(--border2);color:var(--muted2);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0;}
+#sb-tog:hover{border-color:var(--glow);color:var(--glow);background:rgba(240,165,0,0.07);}
+.lion-box{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#1c1400,#2e2000);border:1px solid rgba(240,165,0,0.3);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;box-shadow:0 0 18px rgba(240,165,0,0.12);}
+.brand-n{font-size:18px;font-weight:800;background:linear-gradient(90deg,var(--glow2),#fff 55%,var(--glow));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;}
+.brand-s{font-size:9px;color:var(--muted);letter-spacing:3px;margin-top:3px;font-family:var(--mono);}
+.tb-sp{flex:1;}
+#mpill{display:flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border2);border-radius:22px;padding:5px 13px 5px 8px;font-size:11px;max-width:220px;}
+#mpill .md{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 7px var(--green);flex-shrink:0;}
+#mpill .ml{font-size:9px;color:var(--muted);font-family:var(--mono);}
+#mpill .mn{color:var(--blue2);font-family:var(--mono);font-size:10px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#cbadge{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:22px;font-size:10px;font-family:var(--mono);background:#120008;border:1px solid rgba(255,68,102,0.3);color:var(--red);transition:all 0.3s;}
+#cbadge.ok{background:#001210;border-color:rgba(0,224,138,0.3);color:var(--green);}
+#cbadge .cd{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor;}
+
+/* LAYOUT */
+#app{display:flex;flex:1;overflow:hidden;position:relative;z-index:1;}
+
+/* SIDEBAR */
+#sb{width:var(--sbw);flex-shrink:0;background:rgba(11,13,22,0.98);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;transform:translateX(0);transition:transform 0.32s cubic-bezier(0.4,0,0.2,1),width 0.32s cubic-bezier(0.4,0,0.2,1);backdrop-filter:blur(20px);}
+#sb.out{transform:translateX(-100%);width:0;border-right:none;}
+.sb-in{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px 14px;display:flex;flex-direction:column;}
+.sec{margin-bottom:22px;}
+.sh{display:flex;align-items:center;gap:8px;font-size:9px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;font-family:var(--mono);}
+.sh::after{content:'';flex:1;height:1px;background:var(--border);}
+
+.stc{display:flex;align-items:center;gap:8px;background:#12000a;border:1px solid rgba(255,68,102,0.2);border-radius:10px;padding:9px 11px;font-size:11px;color:var(--red);margin-bottom:9px;transition:all 0.3s;}
+.stc.ok{background:#00120a;border-color:rgba(0,224,138,0.2);color:var(--green);}
+.stc .sd{width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0;box-shadow:0 0 6px currentColor;}
+.sbtn{width:100%;padding:9px 12px;background:var(--surface2);border:1px solid var(--border2);color:var(--text);border-radius:10px;font-size:12px;font-family:var(--sans);cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:7px;}
+.sbtn:hover{border-color:var(--blue);background:rgba(61,139,255,0.08);color:var(--blue2);}
+.sbtn.d{color:rgba(255,68,102,0.65);border-color:rgba(255,68,102,0.15);}
+.sbtn.d:hover{border-color:var(--red);color:var(--red);background:rgba(255,68,102,0.06);}
+.fl{margin-bottom:11px;}
+.flb{font-size:9px;color:var(--muted);display:block;margin-bottom:5px;letter-spacing:1px;font-family:var(--mono);}
+.fi{width:100%;background:#05060d;border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:9px;font-size:11px;font-family:var(--mono);outline:none;transition:border-color 0.2s;}
+.fi:focus{border-color:var(--blue);}
+.fi::placeholder{color:var(--muted);}
+.mr{display:flex;gap:6px;}
+.mr .fi{flex:1;min-width:0;}
+.lb{padding:8px 10px;background:var(--surface3);border:1px solid rgba(61,139,255,0.35);color:var(--blue);border-radius:9px;font-size:13px;font-family:var(--mono);cursor:pointer;transition:all 0.2s;flex-shrink:0;}
+.lb:hover{border-color:var(--blue2);background:rgba(61,139,255,0.1);}
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px;}
+.tc{display:flex;align-items:center;gap:6px;padding:7px 9px;background:var(--surface);border:1px solid var(--border);border-radius:9px;font-size:10px;cursor:pointer;color:var(--muted2);transition:all 0.15s;font-family:var(--sans);}
+.tc:hover{border-color:var(--border2);color:var(--text);}
+.tc.on{border-color:rgba(61,139,255,0.45);background:rgba(61,139,255,0.07);color:var(--blue2);}
+.ab{width:100%;padding:10px;font-size:11px;font-family:var(--sans);background:linear-gradient(135deg,rgba(157,120,255,0.06),rgba(157,120,255,0.1));border:1px solid rgba(157,120,255,0.28);color:var(--purple);border-radius:10px;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:7px;}
+.ab:hover{border-color:var(--purple);background:rgba(157,120,255,0.14);}
+.ab.on{background:rgba(157,120,255,0.18);box-shadow:0 0 20px rgba(157,120,255,0.1);}
+.tt{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;}
+.tr{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
+.tk{font-size:10px;color:var(--muted);font-family:var(--mono);}
+.tv{font-size:14px;color:var(--glow2);font-weight:700;}
+.tb2{height:3px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:8px;}
+.tf{height:100%;background:linear-gradient(90deg,var(--blue),var(--glow));border-radius:3px;transition:width 0.5s;}
+.ts{display:flex;justify-content:space-between;}
+.ts span{font-size:9px;color:var(--muted);font-family:var(--mono);}
+
+/* CHAT */
+#cw{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+#chat{flex:1;overflow-y:auto;padding:22px 26px;display:flex;flex-direction:column;gap:15px;}
+.msg{display:flex;flex-direction:column;gap:4px;max-width:80%;animation:mi 0.25s ease;}
+@keyframes mi{from{opacity:0;transform:translateY(7px);}to{opacity:1;transform:translateY(0);}}
+.msg.u{align-self:flex-end;align-items:flex-end;}
+.msg.b,.msg.e{align-self:flex-start;align-items:flex-start;}
+.mm{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--muted);}
+.mt{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:1px 7px;font-size:9px;color:var(--muted2);font-family:var(--mono);}
+.bub{padding:13px 16px;line-height:1.75;font-size:13px;white-space:pre-wrap;word-break:break-word;}
+.msg.u .bub{background:linear-gradient(135deg,#0d1530,#111b3a);border:1px solid rgba(61,139,255,0.22);border-radius:16px 16px 3px 16px;box-shadow:0 2px 16px rgba(61,139,255,0.07);}
+.msg.b .bub{background:var(--surface2);border:1px solid var(--border);border-radius:16px 16px 16px 3px;box-shadow:0 2px 14px rgba(0,0,0,0.18);}
+.msg.e .bub{background:rgba(255,68,102,0.06);border:1px solid rgba(255,68,102,0.2);border-radius:16px 16px 16px 3px;color:#ff8096;}
+.swd{align-self:center;display:flex;align-items:center;gap:10px;font-size:10px;color:var(--muted);padding:3px 0;animation:mi 0.3s ease;}
+.swd::before,.swd::after{content:'';display:block;width:45px;height:1px;background:var(--border);}
+.swb{background:rgba(61,139,255,0.07);border:1px solid rgba(61,139,255,0.28);border-radius:12px;padding:4px 12px;color:var(--blue2);font-size:9px;font-family:var(--mono);display:flex;align-items:center;gap:5px;}
+
+/* REC CARD */
+.rc{align-self:flex-start;width:min(490px,90%);background:linear-gradient(145deg,var(--surface2),var(--surface3));border:1px solid rgba(61,139,255,0.32);border-radius:18px;overflow:hidden;box-shadow:0 8px 40px rgba(61,139,255,0.09),0 2px 8px rgba(0,0,0,0.28);animation:mi 0.3s ease;}
+.rch{padding:12px 16px;background:linear-gradient(90deg,rgba(61,139,255,0.09),rgba(240,165,0,0.04));border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px;}
+.rch .ri{font-size:18px;}.rch .rt{font-size:13px;font-weight:700;color:var(--blue2);}.rch .rf{font-size:10px;color:var(--muted);margin-left:auto;font-family:var(--mono);}
+.rcb{padding:14px 16px;display:flex;flex-direction:column;gap:11px;}
+.rcm{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;}
+.rcmi{flex:1;}.rcms{font-size:9px;color:var(--muted);margin-bottom:3px;font-family:var(--mono);}.rcmn{font-size:15px;font-weight:700;color:var(--glow2);}.rcmid{font-size:9px;color:var(--muted2);font-family:var(--mono);margin-top:2px;}
+.rft{background:rgba(0,224,138,0.09);border:1px solid rgba(0,224,138,0.3);border-radius:8px;padding:4px 10px;font-size:9px;color:var(--green);font-weight:600;flex-shrink:0;font-family:var(--mono);}
+.rcs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.rs{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:9px 10px;text-align:center;}
+.rs .rv{font-size:15px;font-weight:700;color:var(--text);}.rs .rk{font-size:9px;color:var(--muted);margin-top:2px;font-family:var(--mono);}
+.rw{font-size:11.5px;color:var(--muted2);line-height:1.65;padding:10px 12px;background:rgba(61,139,255,0.05);border-left:2px solid var(--blue);border-radius:0 8px 8px 0;}
+.ral{font-size:9px;color:var(--muted);letter-spacing:1px;font-family:var(--mono);margin-bottom:5px;}
+.ar{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:10px;cursor:pointer;transition:all 0.15s;margin-bottom:4px;}
+.ar:hover{border-color:var(--border2);background:var(--surface3);}
+.ar .an{color:var(--muted2);font-family:var(--mono);}.ar .au{font-size:9px;color:var(--blue);opacity:0.6;}
+.ar:hover .au{opacity:1;}
+.rca{display:flex;gap:8px;}
+.rcu{flex:1;padding:10px;font-size:12px;font-family:var(--sans);font-weight:600;background:linear-gradient(135deg,rgba(61,139,255,0.13),rgba(61,139,255,0.22));border:1px solid rgba(61,139,255,0.38);color:var(--blue2);border-radius:10px;cursor:pointer;transition:all 0.2s;}
+.rcu:hover{background:linear-gradient(135deg,rgba(61,139,255,0.22),rgba(61,139,255,0.32));box-shadow:0 0 18px rgba(61,139,255,0.14);}
+.rck{padding:10px 14px;font-size:12px;font-family:var(--sans);background:var(--surface2);border:1px solid var(--border2);color:var(--muted2);border-radius:10px;cursor:pointer;transition:all 0.2s;}
+.rck:hover{color:var(--text);border-color:var(--muted);}
+
+/* TYPING */
+.tyw{align-self:flex-start;animation:mi 0.2s ease;}
+.tyb{background:var(--surface2);border:1px solid var(--border);border-radius:16px 16px 16px 3px;padding:15px 18px;display:flex;gap:5px;align-items:center;}
+.tyb b{display:block;width:7px;height:7px;border-radius:50%;animation:ty 1.2s infinite;}
+.tyb b:nth-child(1){background:var(--blue);animation-delay:0s;}
+.tyb b:nth-child(2){background:var(--glow);animation-delay:0.18s;}
+.tyb b:nth-child(3){background:var(--purple);animation-delay:0.36s;}
+@keyframes ty{0%,60%,100%{transform:translateY(0);opacity:0.35}30%{transform:translateY(-7px);opacity:1}}
+
+/* INPUT */
+#ia{border-top:1px solid var(--border);padding:12px 20px 15px;background:rgba(13,15,26,0.97);flex-shrink:0;backdrop-filter:blur(20px);}
+#chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:11px;}
+.ch{padding:5px 13px;background:var(--surface2);border:1px solid var(--border);border-radius:18px;font-size:11px;color:var(--muted2);cursor:pointer;font-family:var(--sans);transition:all 0.15s;white-space:nowrap;}
+.ch:hover{border-color:var(--blue);color:var(--blue2);background:rgba(61,139,255,0.07);}
+.ch.g{border-color:rgba(240,165,0,0.22);color:rgba(240,165,0,0.75);}
+.ch.g:hover{border-color:var(--glow);color:var(--glow2);background:rgba(240,165,0,0.07);}
+#ir{display:flex;gap:10px;align-items:flex-end;}
+#mi{flex:1;background:var(--surface);border:1px solid var(--border2);color:var(--text);padding:12px 14px;border-radius:13px;font-size:13px;font-family:var(--sans);resize:none;outline:none;line-height:1.55;transition:border-color 0.2s;}
+#mi:focus{border-color:var(--blue);}
+#mi::placeholder{color:var(--muted);}
+#snd{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#192e5c,#0d1f42);border:1px solid rgba(61,139,255,0.38);color:var(--blue2);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0;}
+#snd:hover{background:linear-gradient(135deg,#1e3870,#12264e);box-shadow:0 0 20px rgba(61,139,255,0.22);border-color:var(--blue);}
+#snd:active{transform:scale(0.91);}
+#snd:disabled{background:var(--surface2);border-color:var(--border);color:var(--muted);cursor:not-allowed;box-shadow:none;}
+
+::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+#toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%) translateY(6px);background:var(--surface3);border:1px solid var(--border2);border-radius:12px;padding:9px 18px;font-size:12px;color:var(--text);box-shadow:0 8px 30px rgba(0,0,0,0.4);opacity:0;transition:opacity 0.25s,transform 0.25s;pointer-events:none;z-index:999;white-space:nowrap;}
+#toast.s{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* MSG ACTIONS */
+.msg-actions{display:flex;gap:5px;margin-top:5px;opacity:0;transition:opacity 0.18s;}
+.msg:hover .msg-actions{opacity:1;}
+.ma-btn{padding:3px 10px;background:var(--surface);border:1px solid var(--border);color:var(--muted2);border-radius:8px;font-size:10px;cursor:pointer;font-family:var(--sans);transition:all 0.15s;display:flex;align-items:center;gap:4px;}
+.ma-btn:hover{border-color:var(--border2);color:var(--text);background:var(--surface2);}
+.ma-btn.copied{border-color:var(--green);color:var(--green);}
+/* SHARE SHEET */
+#share-sheet{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--border2);border-radius:18px;padding:18px 20px;z-index:9999;min-width:340px;max-width:90vw;box-shadow:0 12px 50px rgba(0,0,0,0.6);animation:mi 0.2s ease;}
+.ss-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.ss-title{font-size:10px;color:var(--muted);letter-spacing:2px;font-family:var(--mono);}
+.ss-close{background:none;border:none;color:var(--muted2);cursor:pointer;font-size:16px;padding:2px 6px;border-radius:6px;}
+.ss-close:hover{color:var(--text);background:var(--surface3);}
+.ss-preview{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-size:11px;color:var(--muted2);margin-bottom:13px;line-height:1.5;max-height:60px;overflow:hidden;}
+.ss-apps{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px;}
+.ss-app{padding:7px 14px;border-radius:9px;font-size:11px;text-decoration:none;display:flex;align-items:center;gap:5px;font-family:var(--sans);transition:opacity 0.15s;}
+.ss-app:hover{opacity:0.85;}
+.ss-copy-full{width:100%;padding:9px;background:rgba(61,139,255,0.08);border:1px solid rgba(61,139,255,0.3);color:var(--blue2);border-radius:10px;font-size:11px;cursor:pointer;font-family:var(--sans);transition:all 0.2s;}
+.ss-copy-full:hover{background:rgba(61,139,255,0.15);}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <button id="sb-tog" onclick="toggleSb()" title="Toggle sidebar">☰</button>
+  <div class="lion-box">🦁</div>
+  <div><div class="brand-n">MightyLion</div><div class="brand-s">AUTONOMOUS AGENT V3</div></div>
+  <div class="tb-sp"></div>
+  <div id="mpill"><div class="md"></div><span class="ml">MODEL</span><span class="mn" id="mname">—</span></div>
+  <div id="cbadge"><div class="cd"></div><span id="cbtext">Offline</span></div>
+</div>
+
+<div id="app">
+  <div id="sb">
+    <div class="sb-in">
+
+      <div class="sec">
+        <div class="sh">Connection</div>
+        <div class="stc" id="stc"><div class="sd"></div><span id="sttext">Not connected</span></div>
+        <button class="sbtn" onclick="testConn()">🔌 Test n8n Connection</button>
+      </div>
+
+      <div class="sec">
+        <div class="sh">Configuration</div>
+        <div class="fl"><label class="flb">WEBHOOK URL</label><input class="fi" type="text" id="wurl" value="http://localhost:5678/webhook/mightlion"/></div>
+        <div class="fl"><label class="flb">OPENROUTER API KEY</label><input class="fi" type="password" id="akey" placeholder="sk-or-..."/></div>
+        <div class="fl">
+          <label class="flb">MODEL <span style="color:var(--muted);font-size:8px;letter-spacing:0">(switch anytime — memory kept)</span></label>
+          <div class="mr">
+            <select class="fi" id="msel" onchange="onSwitch()">
+              <optgroup label="── FREE ──">
+                <option value="qwen/qwen-2.5-coder-32b-instruct:free">🟢 Qwen 2.5 Coder 32B</option>
+                <option value="meta-llama/llama-3.3-70b-instruct:free" selected>🟢 Llama 3.3 70B</option>
+                <option value="deepseek/deepseek-r1:free">🟢 DeepSeek R1</option>
+                <option value="google/gemini-2.5-pro-exp-03-25:free">🟢 Gemini 2.5 Pro</option>
+                <option value="meta-llama/llama-3.1-8b-instruct:free">🟢 Llama 3.1 8B (light)</option>
+              </optgroup>
+              <optgroup label="── PAID ──">
+                <option value="anthropic/claude-sonnet-4-5">Claude Sonnet 4.5</option>
+                <option value="anthropic/claude-opus-4">Claude Opus 4</option>
+                <option value="openai/gpt-4o">GPT-4o</option>
+                <option value="openai/o3">OpenAI o3</option>
+              </optgroup>
+            </select>
+            <button class="lb" onclick="loadModels()" title="Load all OpenRouter models">↻</button>
+          </div>
+        </div>
+        <div class="fl"><label class="flb">SESSION ID</label><input class="fi" type="text" id="sid" value="mightylion-main"/></div>
+      </div>
+
+      <div class="sec">
+        <div class="sh">Tool Permissions</div>
+        <div class="tg">
+          <button class="tc on" onclick="togTool(this)"><span>📁</span>File Ops</button>
+          <button class="tc on" onclick="togTool(this)"><span>📝</span>PRD Writer</button>
+          <button class="tc" onclick="togTool(this)"><span>🐳</span>Docker</button>
+          <button class="tc" onclick="togTool(this)"><span>🔀</span>Git</button>
+          <button class="tc" onclick="togTool(this)"><span>✨</span>Self Upgrade</button>
+          <button class="tc" onclick="togTool(this)"><span>⚡</span>Workflows</button>
+          <button class="tc" onclick="togTool(this)"><span>🧪</span>Test Runner</button>
+          <button class="tc" onclick="togTool(this)"><span>🔊</span>Voice</button>
+        </div>
+        <button class="ab" id="ab" onclick="togAuto()">🧠 Auto-select tools (AI decides)</button>
+      </div>
+
+      <div class="sec">
+        <div class="sh">Session Usage</div>
+        <div class="tt">
+          <div class="tr"><span class="tk">estimated tokens</span><span class="tv" id="tkc">0</span></div>
+          <div class="tb2"><div class="tf" id="tkf" style="width:0%"></div></div>
+          <div class="ts"><span id="tkm">0 messages</span><span id="tkmod">—</span></div>
+        </div>
+      </div>
+
+      <div class="sec" style="margin-top:auto;padding-bottom:4px;">
+        <button class="sbtn d" onclick="clearChat()">🗑️ Clear Chat &amp; Reset</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="cw">
+    <div id="chat">
+      <div class="msg b">
+        <div class="mm">🦁 MightyLion &nbsp;<span class="mt">system</span></div>
+        <div class="bub">Welcome to <strong>MightyLion</strong> — your autonomous AI agent.
+
+🧠 <strong>Smart Model Recommender</strong> is active.
+Describe any task and I'll analyze it inline, recommending the ideal model based on complexity, agent count, and token cost. Free options shown first.
+
+⚡ <strong>Mid-chat model switching</strong> — change models anytime from the sidebar. Your full conversation memory travels with you. No restart needed.
+
+<strong>Quick start:</strong>
+  1. Open sidebar → Test n8n Connection
+  2. Pick a free model (Llama 3.3 70B is a good default)
+  3. Type your task — I'll recommend + execute it</div>
+      </div>
+    </div>
+
+    <div id="ia">
+      <div id="chips">
+        <button class="ch g" onclick="fc(this)" data-v="Analyze this task and recommend the best model, then build Phase 3 multi-agent workspace with Planner, Coder, Tester, and Deployer agents in /home/node/workspace/phase3/">🏗️ Build Phase 3</button>
+        <button class="ch" onclick="fc(this)" data-v="List all files and folders in /home/node/workspace/ recursively and show the tree">📁 Workspace</button>
+        <button class="ch" onclick="fc(this)" data-v="What is the best model for a Next.js TypeScript app? Then create the app in /home/node/workspace/nextjs-app/">⚛️ Next.js App</button>
+        <button class="ch" onclick="fc(this)" data-v="Recommend the best free model for a 4-agent pipeline: Planner, Coder, Tester, Deployer — analyze token needs per agent">🤖 Model Advice</button>
+        <button class="ch" onclick="fc(this)" data-v="Push workspace files to GitHub and show exact git commands needed">🔀 GitHub</button>
+        <button class="ch" onclick="fc(this)" data-v="Analyze MightyLion's workflow and suggest 3 concrete self-improvements">✨ Self Upgrade</button>
+      </div>
+      <div id="ir">
+        <textarea id="mi" rows="2" placeholder="Describe your task — MightyLion will recommend the best model and execute it  (Enter to send · Shift+Enter for newline)"></textarea>
+        <button id="snd" onclick="send()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let hist=[],cur='meta-llama/llama-3.3-70b-instruct:free',busy=false,autoOn=false,conn=false,tok=0,msgs=0,sbOpen=true;
+const $=id=>document.getElementById(id);
+const wh=()=>$('wurl').value.trim();
+const ak=()=>$('akey').value.trim();
+const si=()=>$('sid').value.trim();
+const sh=m=>m.split('/').pop().replace(':free','');
+
+function toast(msg,ms=2400){const t=$('toast');t.textContent=msg;t.classList.add('s');setTimeout(()=>t.classList.remove('s'),ms);}
+
+function setConn(ok,msg){
+  conn=ok;
+  const sc=$('stc'),st=$('sttext'),cb=$('cbadge'),ct=$('cbtext');
+  sc.className=ok?'stc ok':'stc';st.textContent=ok?(msg||'✓ Connected to n8n'):(msg||'Not connected');
+  cb.className=ok?'cbadge ok':'cbadge';ct.textContent=ok?'Online':'Offline';
+}
+
+function updModel(m){cur=m;$('mname').textContent=sh(m);$('tkmod').textContent=sh(m);}
+function updTok(t=''){tok+=Math.ceil(t.length/3.8);msgs++;$('tkc').textContent=tok.toLocaleString();$('tkm').textContent=msgs+' messages';$('tkf').style.width=Math.min(tok/10000*100,100)+'%';}
+
+function toggleSb(){sbOpen=!sbOpen;$('sb').classList.toggle('out',!sbOpen);$('sb-tog').textContent=sbOpen?'☰':'▶';}
+
+function onSwitch(){
+  const nx=$('msel').value;if(nx===cur)return;
+  const pv=sh(cur);updModel(nx);
+  if(hist.length){
+    const d=document.createElement('div');d.className='swd';
+    d.innerHTML=`<div class="swb">⚡ ${pv} → ${sh(nx)} &nbsp;·&nbsp; ${hist.length} msgs kept</div>`;
+    $('chat').appendChild(d);$('chat').scrollTop=9999;
+    toast(`⚡ ${sh(nx)} active — context preserved`);
+  }
+}
+
+function addMsg(role,text,model){
+  const c=$('chat');
+  const w=document.createElement('div');w.className=`msg ${role}`;
+  const m=document.createElement('div');m.className='mm';
+  const b=document.createElement('div');b.className='bub';b.textContent=text;
+  const tag=sh(model||cur);
+  m.innerHTML=role==='u'?'YOU':`🦁 MightyLion &nbsp;<span class="mt">${tag}</span>`;
+
+  // Action buttons (copy + share) — appear on hover
+  const acts=document.createElement('div');acts.className='msg-actions';
+
+  const copyBtn=document.createElement('button');copyBtn.className='ma-btn';
+  copyBtn.innerHTML='📋 Copy';
+  copyBtn.onclick=()=>{
+    navigator.clipboard.writeText(text).then(()=>{
+      copyBtn.innerHTML='✅ Copied';copyBtn.classList.add('copied');
+      setTimeout(()=>{copyBtn.innerHTML='📋 Copy';copyBtn.classList.remove('copied');},2000);
+    });
+  };
+
+  const shareBtn=document.createElement('button');shareBtn.className='ma-btn';
+  shareBtn.innerHTML='↗ Share';
+  shareBtn.onclick=()=>showShare(text);
+
+  acts.appendChild(copyBtn);acts.appendChild(shareBtn);
+  w.appendChild(m);w.appendChild(b);w.appendChild(acts);
+  c.appendChild(w);c.scrollTop=9999;updTok(text);
+}
+
+function showShare(text){
+  const ex=document.getElementById('share-sheet');if(ex)ex.remove();
+  const enc=encodeURIComponent(text.substring(0,200));
+  const preview=text.substring(0,120)+(text.length>120?'...':'');
+  const sheet=document.createElement('div');sheet.id='share-sheet';
+  sheet.innerHTML=`
+    <div class="ss-head">
+      <span class="ss-title">SHARE MESSAGE</span>
+      <button class="ss-close" onclick="document.getElementById('share-sheet').remove()">✕</button>
+    </div>
+    <div class="ss-preview">${preview}</div>
+    <div class="ss-apps">
+      <a class="ss-app" href="https://wa.me/?text=${enc}" target="_blank" style="background:#128c7e;color:white;">💬 WhatsApp</a>
+      <a class="ss-app" href="https://t.me/share/url?text=${enc}" target="_blank" style="background:#0088cc;color:white;">✈️ Telegram</a>
+      <a class="ss-app" href="mailto:?subject=MightyLion&body=${enc}" style="background:var(--surface3);border:1px solid var(--border2);color:var(--text);">📧 Email</a>
+      <a class="ss-app" href="https://twitter.com/intent/tweet?text=${enc}" target="_blank" style="background:#1da1f2;color:white;">🐦 X/Twitter</a>
+    </div>
+    <button class="ss-copy-full" id="ss-copy-btn" onclick="
+      navigator.clipboard.writeText(${JSON.stringify(text)}).then(()=>{
+        const b=document.getElementById('ss-copy-btn');
+        b.textContent='✅ Copied to clipboard!';
+        setTimeout(()=>b.textContent='📋 Copy full message',2000);
+      })
+    ">📋 Copy full message</button>
+  `;
+  document.body.appendChild(sheet);
+  // Close on outside click
+  setTimeout(()=>document.addEventListener('click',function h(e){if(!sheet.contains(e.target)){sheet.remove();document.removeEventListener('click',h);}},true),100);
+}
+
+function showTyp(){const c=$('chat');const d=document.createElement('div');d.className='tyw';d.id='typ';d.innerHTML='<div class="tyb"><b></b><b></b><b></b></div>';c.appendChild(d);c.scrollTop=9999;}
+function hideTyp(){const t=$('typ');if(t)t.remove();}
+
+function renderRec(r){
+  if(r.recommended_model===cur)return;
+  const c=$('chat');const el=document.createElement('div');el.className='rc';
+  const isFree=r.recommended_model.includes(':free');
+  const sn=sh(r.recommended_model);const cs=sh(cur);
+  el.innerHTML=`<div class="rch"><span class="ri">🧠</span><span class="rt">Model Recommendation</span><span class="rf">task: ${r.task_type||'detected'}</span></div>
+  <div class="rcb">
+    <div class="rcm"><div class="rcmi"><div class="rcms">RECOMMENDED</div><div class="rcmn">${sn}</div><div class="rcmid">${r.recommended_model}</div></div>${isFree?'<div class="rft">FREE</div>':''}</div>
+    <div class="rcs"><div class="rs"><div class="rv">${r.agents??'—'}</div><div class="rk">agents</div></div><div class="rs"><div class="rv">${r.estimated_tokens??'—'}</div><div class="rk">tokens</div></div><div class="rs"><div class="rv">${r.complexity??'—'}</div><div class="rk">complexity</div></div></div>
+    <div class="rw">${r.reason||''}</div>
+    ${r.alternatives?.length?`<div><div class="ral">ALTERNATIVES</div>${r.alternatives.map(a=>`<div class="ar" onclick="swTo('${a}',this)"><span class="an">${a}</span><span class="au">use this →</span></div>`).join('')}</div>`:''}
+    <div class="rca"><button class="rcu" onclick="apRec('${r.recommended_model}',this.closest('.rc'))">⚡ Switch to ${sn}${isFree?' (free)':''}</button><button class="rck" onclick="this.closest('.rc').style.opacity='0.4';this.closest('.rc').style.pointerEvents='none'">Keep ${cs}</button></div>
+  </div>`;
+  c.appendChild(el);c.scrollTop=9999;
+}
+
+function apRec(mid,card){$('msel').value=mid;onSwitch();if(card){card.style.opacity='0.45';card.style.pointerEvents='none';}}
+function swTo(mid,el){$('msel').value=mid;onSwitch();if(el){el.querySelector('.au').textContent='✓ switched';el.querySelector('.au').style.color='var(--green)';}}
+
+async function send(ov){
+  const raw=(ov||$('mi').value).trim();
+  if(!raw||busy)return;
+  $('mi').value='';busy=true;$('snd').disabled=true;
+  hist.push({role:'user',content:raw,model:cur,ts:Date.now()});
+  addMsg('u',raw);showTyp();
+  const ctx=hist.length>1?'CONVERSATION HISTORY:\n'+hist.slice(0,-1).map(h=>`[${h.role.toUpperCase()}]: ${h.content}`).join('\n')+'\n\n---\nNEW MESSAGE:\n':'';
+  const full=ctx+raw;
+  const tools=[...document.querySelectorAll('.tc.on')].map(b=>b.textContent.trim());
+  try{
+    const r=await fetch(wh(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:full,model:cur,session_id:si(),history_length:hist.length,...(ak()?{openrouter_key:ak()}:{}),...(tools.length?{active_tools:tools}:{})})});
+    hideTyp();
+    const raw2=await r.text();let reply=raw2;
+    try{const j=JSON.parse(raw2);reply=j.output||j.message||j.response||j.text||JSON.stringify(j,null,2);}catch{}
+    const rm=reply.match(/<model_rec>([\s\S]*?)<\/model_rec>/);
+    const clean=reply.replace(/<model_rec>[\s\S]*?<\/model_rec>/g,'').trim();
+    if(rm){try{renderRec(JSON.parse(rm[1].trim()));}catch{}}
+    if(clean){hist.push({role:'assistant',content:clean,model:cur,ts:Date.now()});addMsg('b',clean);}
+    setConn(true,'✓ Connected');
+  }catch(e){
+    hideTyp();setConn(false,'Failed');
+    addMsg('e',`❌ Cannot reach n8n at ${wh()}\n\nCheck:\n  docker ps\n\nTest in PowerShell:\n  Invoke-RestMethod -Uri "${wh()}" -Method POST -ContentType "application/json" -Body '{"message":"ping"}'`);
+  }
+  busy=false;$('snd').disabled=false;
+}
+
+async function testConn(){
+  const btn=event.currentTarget;btn.textContent='⏳ Testing...';
+  try{
+    const r=await fetch(wh(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'ping',session_id:si()})});
+    if(r.ok){setConn(true);addMsg('b','✅ MightyLion is connected and operational!\n\nDescribe any task and I\'ll recommend the right model and execute it. Or click a quick-action chip below.');}
+    else setConn(false,`HTTP ${r.status}`);
+  }catch(e){setConn(false,'Failed: '+e.message);}
+  btn.textContent='🔌 Test n8n Connection';
+}
+
+async function loadModels(){
+  const btn=document.querySelector('.lb');btn.textContent='…';
+  try{
+    const h={};if(ak())h['Authorization']='Bearer '+ak();
+    const r=await fetch('https://openrouter.ai/api/v1/models',{headers:h});
+    const d=await r.json();
+    if(d.data){
+      const sel=$('msel');const prev=sel.value;sel.innerHTML='';
+      const free=d.data.filter(m=>m.id.includes(':free')).sort((a,b)=>a.id.localeCompare(b.id));
+      const paid=d.data.filter(m=>!m.id.includes(':free')).sort((a,b)=>a.id.localeCompare(b.id));
+      const mk=(lbl,arr)=>{const g=document.createElement('optgroup');g.label=lbl;arr.forEach(m=>{const o=document.createElement('option');o.value=m.id;o.textContent=m.id;if(m.id===prev)o.selected=true;g.appendChild(o);});sel.appendChild(g);};
+      mk(`── FREE (${free.length}) ──`,free);mk(`── PAID (${paid.length}) ──`,paid);
+      toast(`✓ ${d.data.length} models loaded — ${free.length} free`);
+    }
+  }catch(e){toast('❌ Model load failed');}
+  btn.textContent='↻';
+}
+
+function togTool(b){b.classList.toggle('on');}
+function togAuto(){autoOn=!autoOn;$('ab').classList.toggle('on',autoOn);$('ab').textContent=autoOn?'🧠 Auto-select: ON':'🧠 Auto-select tools (AI decides)';}
+function fc(b){$('mi').value=b.dataset.v;$('mi').focus();}
+function clearChat(){
+  $('chat').innerHTML='';hist=[];tok=0;msgs=0;
+  $('tkc').textContent='0';$('tkm').textContent='0 messages';$('tkf').style.width='0%';
+  addMsg('b','🦁 Session cleared. Ready for a fresh start.');hist=[];
+}
+
+$('mi').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+window.addEventListener('load',()=>{updModel(cur);setTimeout(testConn,700);});
+</script>
+</body>
+</html>
